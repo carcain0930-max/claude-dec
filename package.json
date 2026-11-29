@@ -1,0 +1,33 @@
+{
+  "name": "quickdeck",
+  "productName": "QuickDeck",
+  "version": "0.1.0",
+  "description": "화면 가장자리에 숨어 있다가 클릭 한 번으로 펼쳐지는 Windows용 앱 런처",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable",
+    "dist:dir": "electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "44.11.3",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.quickdeck.launcher",
+    "productName": "QuickDeck",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "assets/**/*", "package.json"],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": ["nsis", "portable"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "QuickDeck"
+    }
+  }
+}
