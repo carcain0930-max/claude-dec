@@ -39,5 +39,6 @@ contextBridge.exposeInMainWorld('deck', {
 
   // 설정
   getDisplays: () => invoke('displays:get'),
+  pickHandleImage: () => invoke('handle:pickImage'),
   updateSettings: (patch) => invoke('settings:update', patch)
 });

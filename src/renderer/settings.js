@@ -35,6 +35,18 @@ function render(st) {
   if (document.activeElement !== $('columns')) $('columns').value = st.columns;
   $('iconSize').value = String(st.iconSize);
   if (!$('iconSize').value) $('iconSize').value = '40';
+  // 접었을 때 아이콘
+  const hp = $('handle-preview');
+  if (hp.getAttribute('src') !== st.handle.src) hp.src = st.handle.src;
+  hp.parentElement.classList.toggle('logo', st.handle.mode === 'logo');
+  $('handle-default').classList.toggle('active', st.handle.mode === 'default');
+  $('handle-logo').classList.toggle('active', st.handle.mode === 'logo');
+  $('handle-pick').classList.toggle('active', st.handle.mode === 'custom');
+  $('handleSize').value = String(st.handle.size);
+  if (!$('handleSize').value) {
+    $('handleSize').append(new Option(`사용자 지정 (${st.handle.size})`, String(st.handle.size)));
+    $('handleSize').value = String(st.handle.size);
+  }
   $('hideAfterLaunch').checked = st.hideAfterLaunch;
   $('hideOnBlur').checked = st.hideOnBlur;
   $('launchAtLogin').checked = st.launchAtLogin;
@@ -79,6 +91,16 @@ $('iconSize').addEventListener('change', (e) => update({ iconSize: Number(e.targ
 ['hideAfterLaunch', 'hideOnBlur', 'launchAtLogin'].forEach((k) => {
   $(k).addEventListener('change', (e) => update({ [k]: e.target.checked }));
 });
+
+// 접었을 때 아이콘
+$('handle-pick').addEventListener('click', async () => {
+  const res = await deck.pickHandleImage();
+  if (res && res.ok) toast('아이콘 이미지를 변경했습니다.');
+  else if (res && res.error) toast(res.error, true);
+});
+$('handle-default').addEventListener('click', () => update({ handleImage: 'default' }));
+$('handle-logo').addEventListener('click', () => update({ handleImage: 'logo' }));
+$('handleSize').addEventListener('change', (e) => update({ handleSize: Number(e.target.value) }));
 
 // 단축키 녹화
 const KEY_MAP = {

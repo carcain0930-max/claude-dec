@@ -16,7 +16,9 @@ const ASSETS = path.join(__dirname, '..', '..', 'assets');
 
 // 패널 레이아웃 상수 (렌더러에도 전달해 CSS와 일치시킴)
 const LAYOUT = { gap: 8, pad: 12, header: 38, labelH: 30, tileExtraW: 28, minWidth: 240 };
-const HANDLE = { long: 64, short: 34 };
+const HANDLE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const HANDLE_MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon' };
+let handleImageCache = { file: null, src: null }; // 사용자 이미지 data URL 캐시
 const ANIM_MS = 160;
 
 let panelWin = null;
@@ -52,8 +54,8 @@ function clamp(v, min, max) { return Math.min(Math.max(v, min), Math.max(min, ma
 function handleBounds() {
   const { edge, offset } = cfg();
   const wa = getDisplay().workArea;
-  const w = isVertical(edge) ? HANDLE.short : HANDLE.long;
-  const h = isVertical(edge) ? HANDLE.long : HANDLE.short;
+  const w = cfg().handleSize; // 정사각형
+  const h = w;
   let x; let y;
   if (isVertical(edge)) {
     x = edge === 'left' ? wa.x : wa.x + wa.width - w;
@@ -97,6 +99,49 @@ function panelBounds() {
   return { x, y, width: Math.round(width), height: Math.round(height) };
 }
 
+// ───────────────────────── 접었을 때 아이콘(핸들) 이미지 ─────────────────────────
+function handleSrc() {
+  const c = cfg();
+  if (c.handleImage === 'logo') return '../../assets/icon.png';
+  if (c.handleImage === 'custom' && c.handleImageFile) {
+    if (handleImageCache.file !== c.handleImageFile) {
+      handleImageCache = { file: c.handleImageFile, src: null };
+      try {
+        const ext = path.extname(c.handleImageFile).slice(1).toLowerCase();
+        const buf = fs.readFileSync(path.join(app.getPath('userData'), c.handleImageFile));
+        handleImageCache.src = `data:${HANDLE_MIME[ext] || 'image/png'};base64,${buf.toString('base64')}`;
+      } catch (_) { /* 파일이 사라짐 → 기본 이미지 */ }
+    }
+    if (handleImageCache.src) return handleImageCache.src;
+  }
+  return '../../assets/handle-default.png';
+}
+
+async function pickHandleImage() {
+  const parent = settingsWin && !settingsWin.isDestroyed() ? settingsWin : undefined;
+  const res = await guarded(() => dialog.showOpenDialog(parent, {
+    title: '접었을 때 표시할 이미지 선택',
+    properties: ['openFile'],
+    filters: [{ name: '이미지', extensions: Object.keys(HANDLE_MIME) }]
+  }));
+  if (res.canceled || !res.filePaths[0]) return { ok: false };
+  const src = res.filePaths[0];
+  const ext = path.extname(src).slice(1).toLowerCase();
+  if (!HANDLE_MIME[ext]) return { ok: false, error: '지원하지 않는 이미지 형식입니다.' };
+  let size;
+  try { size = fs.statSync(src).size; } catch (e) { return { ok: false, error: String(e.message) }; }
+  if (size > HANDLE_IMAGE_MAX_BYTES) return { ok: false, error: '5MB 이하의 이미지를 선택하세요.' };
+  // 원본을 userData 로 복사해 두어 원본 파일이 지워져도 유지되게 한다 (GIF/WebP 애니메이션도 그대로 유지)
+  const fileName = `handle-image-${Date.now()}.${ext}`;
+  const dest = path.join(app.getPath('userData'), fileName);
+  try { fs.copyFileSync(src, dest); } catch (e) { return { ok: false, error: String(e.message) }; }
+  const old = cfg().handleImageFile;
+  store.update({ handleImage: 'custom', handleImageFile: fileName });
+  if (old && old !== fileName) fs.rm(path.join(app.getPath('userData'), old), { force: true }, () => {});
+  relayout();
+  return { ok: true };
+}
+
 // ───────────────────────── 렌더러 상태 ─────────────────────────
 function publicState() {
   const c = cfg();
@@ -111,6 +156,7 @@ function publicState() {
     launchAtLogin: c.launchAtLogin,
     displayId: c.displayId,
     items: c.items,
+    handle: { mode: c.handleImage, size: c.handleSize, src: handleSrc() },
     layout: { ...LAYOUT, tileW: tileSize().w, tileH: tileSize().h }
   };
 }
@@ -453,7 +499,7 @@ function snapToNearestEdge(px, py) {
     bottom: Math.abs(wa.y + wa.height - py)
   };
   const edge = Object.keys(dist).reduce((a, b) => (dist[a] <= dist[b] ? a : b));
-  const len = HANDLE.long; // 가장자리 방향으로의 핸들 길이
+  const len = cfg().handleSize; // 가장자리 방향으로의 핸들 길이
   const offset = isVertical(edge)
     ? (py - wa.y - len / 2) / Math.max(1, wa.height - len)
     : (px - wa.x - len / 2) / Math.max(1, wa.width - len);
@@ -472,6 +518,7 @@ function on(channel, fn) {
 
 function registerIpc() {
   on('state:get', () => publicState());
+  on('handle:pickImage', () => pickHandleImage());
   on('displays:get', () => screen.getAllDisplays().map((d, i) => ({
     id: d.id,
     label: `모니터 ${i + 1} (${d.size.width}×${d.size.height})${d.id === screen.getPrimaryDisplay().id ? ' · 주 모니터' : ''}`
@@ -543,6 +590,7 @@ function registerIpc() {
   on('handle:menu', () => {
     Menu.buildFromTemplate([
       { label: '패널 열기', click: () => showPanel() },
+      { label: '아이콘 이미지 변경…', click: () => pickHandleImage() },
       { label: '설정', click: () => openSettings() },
       { type: 'separator' },
       { label: '종료', click: () => quit() }
@@ -561,9 +609,11 @@ function registerIpc() {
   on('handle:dragEnd', () => { store.save(); broadcast(); });
 
   on('settings:update', (e, patch) => {
-    const allowed = ['edge', 'offset', 'displayId', 'columns', 'iconSize', 'hideOnBlur', 'hideAfterLaunch', 'shortcut', 'launchAtLogin'];
+    const allowed = ['edge', 'offset', 'displayId', 'columns', 'iconSize', 'hideOnBlur', 'hideAfterLaunch', 'shortcut', 'launchAtLogin', 'handleSize'];
     const clean = {};
     for (const k of allowed) if (patch && k in patch) clean[k] = patch[k];
+    // 사용자 이미지는 handle:pickImage 로만 지정 (렌더러가 임의 파일명을 넣지 못하게)
+    if (patch && ['default', 'logo'].includes(patch.handleImage)) clean.handleImage = patch.handleImage;
     if ('shortcut' in clean) {
       const accel = String(clean.shortcut || '');
       if (!applyShortcut(accel)) {

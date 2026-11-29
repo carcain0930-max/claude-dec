@@ -13,19 +13,31 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background 0.15s, filter 0.15s;
+}
+#handle img { pointer-events: none; display: block; }
+
+/* 로고 모드: 어두운 탭 + 가운데 로고 */
+#handle.mode-logo {
   background: rgba(28, 30, 38, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-sizing: border-box;
-  cursor: pointer;
-  transition: background 0.15s;
 }
-#handle:hover { background: rgba(48, 52, 66, 0.95); }
-#handle.dragging { cursor: grabbing; background: rgba(76, 110, 245, 0.9); }
+#handle.mode-logo img { width: 55%; height: 55%; object-fit: contain; }
+#handle.mode-logo:hover { background: rgba(48, 52, 66, 0.95); }
 
-#handle img { width: 22px; height: 22px; pointer-events: none; }
+/* 이미지 모드: 이미지가 핸들 전체를 채움 */
+#handle.mode-image { background: transparent; }
+#handle.mode-image img { width: 100%; height: 100%; object-fit: cover; }
+#handle.mode-image:hover { filter: brightness(1.06) drop-shadow(0 0 2px rgba(76, 110, 245, 0.8)); }
 
-/* 화면 안쪽으로만 둥글게 */
-.edge-left   { border-radius: 0 12px 12px 0; border-left: none !important; }
-.edge-right  { border-radius: 12px 0 0 12px; border-right: none !important; }
-.edge-top    { border-radius: 0 0 12px 12px; border-top: none !important; }
-.edge-bottom { border-radius: 12px 12px 0 0; border-bottom: none !important; }
+#handle.dragging { cursor: grabbing; filter: brightness(0.85); }
+#handle.mode-logo.dragging { background: rgba(76, 110, 245, 0.9); }
+
+/* 화면 안쪽 모서리만 둥글게 */
+.edge-left   { border-radius: 0 14px 14px 0; border-left: none !important; }
+.edge-right  { border-radius: 14px 0 0 14px; border-right: none !important; }
+.edge-top    { border-radius: 0 0 14px 14px; border-top: none !important; }
+.edge-bottom { border-radius: 14px 14px 0 0; border-bottom: none !important; }

@@ -15,6 +15,9 @@ const DEFAULTS = {
   hideAfterLaunch: true,
   shortcut: 'Control+Alt+Space',
   launchAtLogin: false,
+  handleImage: 'default', // 'default'(기본 캐릭터) | 'logo' | 'custom'
+  handleImageFile: null, // custom 일 때 userData 안의 파일 이름
+  handleSize: 56, // 접었을 때 아이콘 크기(px)
   items: [] // { id, name, type: 'file'|'folder'|'url', target, icon }
 };
 
@@ -29,6 +32,9 @@ function sanitize(raw) {
   d.offset = Number.isFinite(d.offset) ? Math.min(1, Math.max(0, d.offset)) : 0.5;
   d.columns = Math.min(10, Math.max(1, parseInt(d.columns, 10) || DEFAULTS.columns));
   d.iconSize = Math.min(96, Math.max(24, parseInt(d.iconSize, 10) || DEFAULTS.iconSize));
+  d.handleSize = Math.min(128, Math.max(32, parseInt(d.handleSize, 10) || DEFAULTS.handleSize));
+  if (!['default', 'logo', 'custom'].includes(d.handleImage)) d.handleImage = 'default';
+  if (d.handleImage === 'custom' && !d.handleImageFile) d.handleImage = 'default';
   d.items = Array.isArray(d.items)
     ? d.items.filter((it) => it && typeof it.target === 'string' && it.target && typeof it.id === 'string')
     : [];

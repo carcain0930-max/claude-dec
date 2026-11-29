@@ -2,8 +2,12 @@
 const el = document.getElementById('handle');
 const DRAG_THRESHOLD = 5;
 
+const img = el.querySelector('img');
+
 function applyState(st) {
-  el.className = `edge-${st.edge}`;
+  const dragging = el.classList.contains('dragging');
+  el.className = `edge-${st.edge} mode-${st.handle.mode === 'logo' ? 'logo' : 'image'}${dragging ? ' dragging' : ''}`;
+  if (img.getAttribute('src') !== st.handle.src) img.src = st.handle.src;
 }
 
 window.deck.getState().then(applyState);
