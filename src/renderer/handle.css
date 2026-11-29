@@ -1,0 +1,31 @@
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+}
+
+#handle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(28, 30, 38, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#handle:hover { background: rgba(48, 52, 66, 0.95); }
+#handle.dragging { cursor: grabbing; background: rgba(76, 110, 245, 0.9); }
+
+#handle img { width: 22px; height: 22px; pointer-events: none; }
+
+/* 화면 안쪽으로만 둥글게 */
+.edge-left   { border-radius: 0 12px 12px 0; border-left: none !important; }
+.edge-right  { border-radius: 12px 0 0 12px; border-right: none !important; }
+.edge-top    { border-radius: 0 0 12px 12px; border-top: none !important; }
+.edge-bottom { border-radius: 12px 12px 0 0; border-bottom: none !important; }

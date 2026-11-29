@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'">
+<title>QuickDeck 설정</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <h1>QuickDeck 설정</h1>
+
+  <section>
+    <h2>숨김 위치</h2>
+    <p class="hint">패널을 숨기면 선택한 가장자리에 작은 아이콘이 남습니다. 아이콘을 직접 드래그해 다른 가장자리로 옮길 수도 있습니다.</p>
+    <div class="edge-picker" id="edge-picker">
+      <button data-edge="top" class="e-top">위</button>
+      <button data-edge="left" class="e-left">왼쪽</button>
+      <div class="screen">화면</div>
+      <button data-edge="right" class="e-right">오른쪽</button>
+      <button data-edge="bottom" class="e-bottom">아래</button>
+    </div>
+    <label class="row">
+      <span>가장자리 위 위치</span>
+      <input type="range" id="offset" min="0" max="100" step="1">
+    </label>
+    <label class="row">
+      <span>모니터</span>
+      <select id="display"></select>
+    </label>
+  </section>
+
+  <section>
+    <h2>패널</h2>
+    <label class="row">
+      <span>한 줄 아이콘 수</span>
+      <input type="number" id="columns" min="1" max="10">
+    </label>
+    <label class="row">
+      <span>아이콘 크기</span>
+      <select id="iconSize">
+        <option value="32">작게 (32)</option>
+        <option value="40">보통 (40)</option>
+        <option value="48">크게 (48)</option>
+        <option value="64">매우 크게 (64)</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="hideAfterLaunch"> 앱 실행 후 자동으로 숨기기</label>
+    <label class="check"><input type="checkbox" id="hideOnBlur"> 패널 바깥을 클릭하면 숨기기</label>
+  </section>
+
+  <section>
+    <h2>시스템</h2>
+    <label class="row">
+      <span>열기/숨기기 단축키</span>
+      <span class="shortcut-wrap">
+        <input type="text" id="shortcut" readonly placeholder="클릭 후 키 입력">
+        <button id="shortcut-clear" class="small">지우기</button>
+      </span>
+    </label>
+    <label class="check"><input type="checkbox" id="launchAtLogin"> Windows 시작 시 자동 실행</label>
+  </section>
+
+  <section>
+    <h2>웹사이트 추가</h2>
+    <div class="url-row">
+      <input type="text" id="url-name" placeholder="이름 (선택)">
+      <input type="text" id="url-value" placeholder="https://...">
+      <button id="url-add">추가</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>등록된 항목 <span id="count" class="hint"></span></h2>
+    <p class="hint">패널에서 드래그로 순서를 바꾸고, 우클릭으로 이름·아이콘을 바꿀 수 있습니다.</p>
+    <ul id="items"></ul>
+  </section>
+
+  <div id="toast"></div>
+  <script src="settings.js"></script>
+</body>
+</html>
