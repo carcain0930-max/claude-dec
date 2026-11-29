@@ -214,31 +214,52 @@ grid.addEventListener('drop', (e) => {
   deck.reorder(ids);
 });
 
-// ───────── 외부 파일 드롭으로 추가 ─────────
+// ───────── 외부 파일 드롭으로 추가 (바탕화면/탐색기 아이콘) ─────────
 let fileDragDepth = 0;
+let openedByDrag = false; // 핸들 위로 파일을 끌고 와서 펼쳐진 상태
+let dragAwayTimer = null;
 const isFileDrag = (e) => !dragId && e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+
+function cancelDragAway() {
+  if (dragAwayTimer) { clearTimeout(dragAwayTimer); dragAwayTimer = null; }
+}
 
 document.addEventListener('dragenter', (e) => {
   if (!isFileDrag(e)) return;
+  e.preventDefault();
+  cancelDragAway();
   fileDragDepth += 1;
   document.body.classList.add('file-over');
 });
 document.addEventListener('dragleave', (e) => {
   if (!isFileDrag(e)) return;
   fileDragDepth = Math.max(0, fileDragDepth - 1);
-  if (fileDragDepth === 0) document.body.classList.remove('file-over');
+  if (fileDragDepth === 0) {
+    document.body.classList.remove('file-over');
+    // 끌고 와서 펼쳐졌는데 놓지 않고 나가면 다시 숨김
+    if (openedByDrag) {
+      cancelDragAway();
+      dragAwayTimer = setTimeout(() => { openedByDrag = false; deck.hidePanel(); }, 900);
+    }
+  }
 });
 document.addEventListener('dragover', (e) => {
   if (!isFileDrag(e)) return;
   e.preventDefault();
   e.dataTransfer.dropEffect = 'copy';
 });
-document.addEventListener('drop', (e) => {
+document.addEventListener('drop', async (e) => {
   if (!isFileDrag(e)) return;
   e.preventDefault();
+  cancelDragAway();
   fileDragDepth = 0;
   document.body.classList.remove('file-over');
-  deck.addFiles(e.dataTransfer.files);
+  const paths = Array.from(e.dataTransfer.files).map((f) => deck.pathForFile(f)).filter(Boolean);
+  if (paths.length) await deck.addPaths(paths);
+  if (openedByDrag) {
+    openedByDrag = false;
+    deck.showPanel(); // 이제 포커스를 가져와서 바깥 클릭 시 숨김이 동작하도록
+  }
 });
 
 // ───────── 슬라이드 애니메이션 ─────────
@@ -246,14 +267,16 @@ const OFFSETS = {
   left: 'translateX(-100%)', right: 'translateX(100%)', top: 'translateY(-100%)', bottom: 'translateY(100%)'
 };
 let anim = null;
-deck.onAnimate(({ dir, edge, ms }) => {
+deck.onAnimate(({ dir, edge, ms, byDrag }) => {
   if (anim) anim.cancel();
+  if (dir === 'in') openedByDrag = !!byDrag;
+  else { openedByDrag = false; cancelDragAway(); }
   const hidden = { transform: OFFSETS[edge] || OFFSETS.right, opacity: 0 };
   const shown = { transform: 'none', opacity: 1 };
   anim = panel.animate(dir === 'in' ? [hidden, shown] : [shown, hidden], {
     duration: ms, easing: dir === 'in' ? 'cubic-bezier(.2,.8,.2,1)' : 'ease-in', fill: 'forwards'
   });
-  if (dir === 'in') {
+  if (dir === 'in' && !byDrag) {
     const first = grid.querySelector('.tile');
     if (first) first.focus({ preventScroll: true });
   }

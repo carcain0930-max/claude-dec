@@ -223,16 +223,21 @@ function createTray() {
 }
 
 // ───────────────────────── 표시/숨김 ─────────────────────────
-function showPanel() {
+// inactive: 바탕화면에서 파일을 끌고 오는 중에 펼칠 때. 포커스를 빼앗으면 드래그가 끊길 수 있어 활성화하지 않는다.
+function showPanel({ inactive = false } = {}) {
   if (!panelWin || panelWin.isDestroyed()) return;
   if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
   const wasVisible = panelVisible;
   panelVisible = true;
   panelWin.setBounds(panelBounds());
   panelWin.webContents.send('state', publicState());
-  panelWin.show();
-  panelWin.focus();
-  if (!wasVisible) panelWin.webContents.send('animate', { dir: 'in', edge: cfg().edge, ms: ANIM_MS });
+  if (inactive) {
+    if (!panelWin.isVisible()) panelWin.showInactive();
+  } else {
+    panelWin.show();
+    panelWin.focus();
+  }
+  if (!wasVisible) panelWin.webContents.send('animate', { dir: 'in', edge: cfg().edge, ms: ANIM_MS, byDrag: inactive });
   if (handleWin && !handleWin.isDestroyed()) handleWin.hide();
 }
 
@@ -472,12 +477,17 @@ function registerIpc() {
     label: `모니터 ${i + 1} (${d.size.width}×${d.size.height})${d.id === screen.getPrimaryDisplay().id ? ' · 주 모니터' : ''}`
   })));
 
-  on('panel:show', () => showPanel());
+  on('panel:show', (e, opts) => showPanel({ inactive: !!(opts && opts.inactive) }));
   on('panel:hide', () => hidePanel());
   on('settings:open', () => openSettings());
 
   on('items:launch', (e, id) => launch(id));
-  on('items:addPaths', (e, paths) => addPaths(paths));
+  on('items:addPaths', async (e, paths) => {
+    const n = await addPaths(paths);
+    // 핸들에 바로 놓은 경우에도 결과가 보이도록 패널을 펼친다
+    if (!panelVisible) showPanel({ inactive: true });
+    return n;
+  });
   on('items:pick', () => pickFiles());
   on('items:pickFolder', () => pickFolder());
   on('items:addUrl', (e, name, url) => {

@@ -48,3 +48,27 @@ el.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   window.deck.handleMenu();
 });
+
+// ───────── 바탕화면 아이콘을 핸들 위로 끌고 오면 패널을 펼침 ─────────
+const isFileDrag = (e) => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+
+document.addEventListener('dragenter', (e) => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  el.classList.add('dragging');
+  window.deck.showPanel({ inactive: true });
+});
+document.addEventListener('dragover', (e) => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+});
+document.addEventListener('dragleave', () => el.classList.remove('dragging'));
+// 패널이 뜨기 전에 핸들에 바로 놓은 경우
+document.addEventListener('drop', (e) => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  el.classList.remove('dragging');
+  const paths = Array.from(e.dataTransfer.files).map((f) => window.deck.pathForFile(f)).filter(Boolean);
+  if (paths.length) window.deck.addPaths(paths);
+});
