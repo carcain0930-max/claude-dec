@@ -417,6 +417,21 @@ function applyShortcut(accel) {
   return ok;
 }
 
+// 시작 시 단축키 등록. 다른 프로그램이 이미 쓰고 있으면 대체 조합을 차례로 시도한다.
+const SHORTCUT_FALLBACKS = ['Control+Alt+Space', 'Control+Shift+Space', 'Control+Alt+D', 'Control+Shift+F12', 'Alt+F12'];
+
+function initShortcut() {
+  const wanted = cfg().shortcut;
+  if (!wanted || applyShortcut(wanted)) return;
+  const alt = SHORTCUT_FALLBACKS.find((a) => a !== wanted && applyShortcut(a));
+  const msg = alt
+    ? `단축키 ${wanted} 는 다른 프로그램이 사용 중이라 ${alt} 로 바꿨습니다. 설정에서 변경할 수 있습니다.`
+    : `단축키 ${wanted} 를 등록하지 못했습니다. 설정에서 다른 조합을 지정하세요.`;
+  if (alt) store.update({ shortcut: alt });
+  console.warn(msg);
+  if (tray && IS_WIN) tray.displayBalloon({ title: 'QuickDeck', content: msg, iconType: 'info' });
+}
+
 function applyLoginItem(enabled) {
   if (!IS_WIN && process.platform !== 'darwin') return;
   app.setLoginItemSettings({ openAtLogin: !!enabled, path: process.execPath, args: app.isPackaged ? [] : [path.resolve(app.getAppPath())] });
@@ -565,7 +580,7 @@ app.whenReady().then(() => {
   createHandle();
   createPanel();
   createTray();
-  if (!applyShortcut(cfg().shortcut)) console.warn('shortcut registration failed:', cfg().shortcut);
+  initShortcut();
 
   // 해상도/모니터 변경 시 재배치
   const onDisplayChange = () => relayout();
